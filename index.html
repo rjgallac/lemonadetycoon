@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Lemonade Tycoon</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 2em; }
+        .section { margin-bottom: 1.5em; }
+        label { margin-right: 0.5em; }
+        input[type="number"] { width: 60px; }
+        button { margin-left: 0.5em; }
+        #state { margin-bottom: 2em; }
+        table { width: 100%; border-collapse: collapse; margin-top: 1em; }
+        th, td { padding: 0.5em; text-align: left; border: 1px solid #ddd; }
+    </style>
+</head>
+<body>
+    <h1>Lemonade Tycoon</h1>
+    <div id="state" class="section">
+        <strong>Month:</strong> <span id="month"></span><br>
+        <strong>Budget:</strong> $<span id="budget"></span><br>
+        <strong>Lemons:</strong> <span id="lemons"></span><br>
+        <strong>Sugar:</strong> <span id="sugar"></span><br>
+        <strong>Cups:</strong> <span id="cups"></span><br>
+        <strong>Lemonade Ready:</strong> <span id="lemonade"></span><br>
+        <strong>Price per Cup:</strong> $<span id="pricePerCup"></span>
+    </div>
+
+    <div class="section">
+        <h2>Buy Supplies</h2>
+        <form id="buyForm">
+            <label>Lemons ($1): <input type="number" id="buyLemons" min="0" value="0"></label>
+            <label>Sugar ($0.5): <input type="number" id="buySugar" min="0" value="0"></label>
+            <label>Cups ($0.2): <input type="number" id="buyCups" min="0" value="0"></label>
+            <button type="submit">Buy</button>
+        </form>
+    </div>
+
+    <div class="section">
+        <h2>Make Lemonade</h2>
+        <form id="makeForm">
+            <label>Quantity: <input type="number" id="makeQty" min="1" value="1"></label>
+            <button type="submit">Make</button>
+        </form>
+    </div>
+
+    <div class="section">
+        <h2>Set Price</h2>
+        <form id="priceForm">
+            <label>Price per Cup: $<input type="number" id="setPrice" min="0.1" step="0.1" value="1"></label>
+            <button type="submit">Set</button>
+        </form>
+    </div>
+
+    <div class="section">
+        <button id="progressBtn">Progress Month</button>
+    </div>
+
+    <div class="section">
+        <h2>Sales History</h2>
+        <table border="1" id="salesTable">
+            <thead>
+                <tr>
+                    <th>Month</th>
+                    <th>Lemonades Sold</th>
+                    <th>Revenue ($)</th>
+                    <th>Profit ($)</th>
+                    <th>Balance ($)</th>
+                </tr>
+            </thead>
+            <tbody>
+                <!-- Sales rows will be inserted here -->
+            </tbody>
+        </table>
+    </div>
+
+    <script src="main.js"></script>
+    <script>
+        function updateState() {
+            document.getElementById('month').textContent = game.month;
+            document.getElementById('budget').textContent = game.budget.toFixed(2);
+            document.getElementById('lemons').textContent = game.lemons;
+            document.getElementById('sugar').textContent = game.sugar;
+            document.getElementById('cups').textContent = game.cups;
+            document.getElementById('lemonade').textContent = game.lemonade;
+            document.getElementById('pricePerCup').textContent = game.pricePerCup.toFixed(2);
+        }
+
+        // Update sales table using salesHistory from main.js
+        function updateSalesTable() {
+            const tbody = document.getElementById('salesTable').querySelector('tbody');
+            tbody.innerHTML = '';
+            window.salesHistory.forEach(row => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `<td>${row.month}</td>
+                                <td>${row.sold}</td>
+                                <td>${row.revenue.toFixed(2)}</td>
+                                <td>${row.profit.toFixed(2)}</td>
+                                <td>${row.balance !== undefined ? row.balance.toFixed(2) : ''}</td>`;
+                tbody.appendChild(tr);
+            });
+        }
+
+        document.getElementById('buyForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            buySupply('lemon', parseInt(document.getElementById('buyLemons').value, 10));
+            buySupply('sugar', parseInt(document.getElementById('buySugar').value, 10));
+            buySupply('cup', parseInt(document.getElementById('buyCups').value, 10));
+            updateState();
+        });
+
+        document.getElementById('makeForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            makeLemonade(parseInt(document.getElementById('makeQty').value, 10));
+            updateState();
+        });
+
+        document.getElementById('priceForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            setPrice(parseFloat(document.getElementById('setPrice').value));
+            updateState();
+        });
+
+        document.getElementById('progressBtn').addEventListener('click', function() {
+            const prevBudget = game.budget;
+            const prevMonth = game.month;
+            const prevLemonade = game.lemonade;
+            progressMonth();
+            // Calculate sold and revenue
+            const sold = prevLemonade - game.lemonade;
+            const revenue = sold * game.pricePerCup;
+            // Calculate profit as revenue minus cost of goods sold
+            const cost = sold * (window.prices.lemon + window.prices.sugar + window.prices.cup);
+            const profit = revenue - cost;
+            window.recordSale({
+                month: prevMonth,
+                sold,
+                revenue,
+                profit,
+                balance: game.budget
+            });
+            updateState();
+            updateSalesTable();
+        });
+
+        // Initialize display
+        updateState();
+        updateSalesTable();
+    </script>
+</body>
+</html>
